@@ -7,7 +7,8 @@ Java puro: sin Gradle, sin AndroidX y sin recursos XML. El detalle de cómo func
 | `Launcher` | Pantalla de inicio, dock, menús, fondos, importar y exportar ajustes. |
 | `SettingsPanel` | Panel lateral "Personalizar launcher". |
 | `Updater` | Busca la última Release de este repo, la baja y la instala. |
-| `InstallReceiver` | Recibe la respuesta de Android al instalar. |
+| `ApkProvider` | Le presta el APK bajado a la pantalla de instalación de Android. |
+| `UpdatedReceiver` | Vuelve al launcher cuando termina la actualización. |
 
 El paquete `com.jgx.launcher` no se cambia: las cajas instaladas dejarían de recibir actualizaciones.
 

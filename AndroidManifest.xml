@@ -27,6 +27,11 @@
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- INFO: habilita el boton "Abrir" del instalador sin que el launcher aparezca como una app mas -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.INFO" />
+            </intent-filter>
         </activity>
         <!-- Personalizar launcher: panel lateral translucido (sin screenOrientation: Android 8.0 rechaza orientacion en translucidas) -->
         <activity
@@ -35,6 +40,11 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen"
             android:excludeFromRecents="true"
             android:exported="false" />
-        <receiver android:name=".InstallReceiver" android:exported="false" />
+        <!-- Actualizacion: presta el APK bajado a la pantalla de instalacion de Android, y al terminar vuelve al launcher -->
+        <provider android:name=".ApkProvider" android:authorities="com.jgx.launcher.apk" android:exported="false"
+            android:grantUriPermissions="true" />
+        <receiver android:name=".UpdatedReceiver" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
     </application>
 </manifest>

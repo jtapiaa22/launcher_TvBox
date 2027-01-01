@@ -512,6 +512,7 @@ public class Launcher extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        Updater.onDestroy();
         releasePlayer();
         if (pkgReceiver != null) unregisterReceiver(pkgReceiver);
         prefs.unregisterOnSharedPreferenceChangeListener(panelListener);
@@ -627,6 +628,7 @@ public class Launcher extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        Updater.onPause();
         ui.removeCallbacks(idleStart);
         if (stats != null) stats.removeCallbacks(statsTick);
         if (player != null) { try { player.pause(); } catch (Throwable ignored) { } } // el panel de Ajustes es translucido

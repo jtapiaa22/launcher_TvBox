@@ -1,21 +1,24 @@
 package com.jgx.launcher;
 
 import android.app.AlertDialog;
-import android.app.PendingIntent;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageInstaller;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,8 +30,10 @@ import java.util.regex.Pattern;
 
 /**
  * Actualiza el launcher desde las Releases de GitHub (mismo esquema que Descargol): mira a que tag redirige /releases/latest
- * (sin la API, que limita las consultas por IP), compara con la version instalada, baja el APK de la variante de este Android y lo
- * instala con PackageInstaller. Android pide confirmacion y solo acepta un APK firmado con la misma clave.
+ * (sin la API, que limita las consultas por IP), compara con la version instalada, baja el APK de la variante de este Android y se lo
+ * pasa a la pantalla de instalacion de Android, que pide confirmacion y solo acepta un APK firmado con la misma clave.
+ * Se usa esa pantalla (y no una sesion propia de PackageInstaller) porque Android cierra el launcher mientras lo reemplaza: cualquier
+ * cartel nuestro desaparece ahi, y quedaba a la vista la app que estuviera detras.
  */
 final class Updater {
     private static final String REPO = "jtapiaa22/launcher_TvBox";
@@ -37,7 +42,9 @@ final class Updater {
     private static final Pattern TAG = Pattern.compile("/releases/tag/[vV]?([0-9]+(?:\\.[0-9]+)*)$");
 
     private static long lastTry = -RETRY_MS;
-    private static boolean pendingInstall;   // fue a habilitar "instalar apps desconocidas": al volver se sigue
+    private static final long PENDING_MS = 10L * 60 * 1000;
+    private static Dialog cover;   // "Actualizando el launcher", detras de la pantalla de instalacion de Android
+    private static boolean handedOff;   // el cartel ya cedio la pantalla al instalador: si volvemos, se cancelo o fallo
 
     private Updater() { }
 
@@ -123,7 +130,7 @@ final class Updater {
         } catch (IOException e) { return ""; }
     }
 
-    private static File apk(Context c) { return new File(c.getCacheDir(), "actualizacion.apk"); }
+    static File apk(Context c) { return new File(c.getCacheDir(), "actualizacion.apk"); }
 
     private static void download(Context c, String version) throws IOException {
         String variant = Build.VERSION.SDK_INT >= 28 ? "moderno" : "clasico";   // igual que install.ps1
@@ -203,44 +210,81 @@ final class Updater {
             dialog(a, "Permitir la instalación", "Por única vez, Android necesita que habilites a JGX Launcher para instalar apps. "
                     + "Se va a abrir la configuración: activalo y volvé con Atrás.")
                     .setPositiveButton("Abrir configuración", (d, w) -> {
-                        pendingInstall = true;
+                        mark(a, "update_pending");
                         a.start(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));
                     })
                     .setNegativeButton("Cancelar", null).show();
             return;
         }
-        final Context ctx = a.getApplicationContext();
-        new Thread(() -> {
-            try { commit(ctx); }
-            catch (Exception e) {
-                a.runOnUiThread(() -> Toast.makeText(ctx, "No se pudo instalar: " + e.getMessage(), Toast.LENGTH_LONG).show());
-            }
-        }).start();
+        showCover(a);
+        mark(a, "update_installing");
+        Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(ApkProvider.uri(a), "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        // en otra tarea (la nuestra se cierra) y de cero: si no, reaparece el "App instalada" de la vez anterior
+                        | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        try { a.startActivity(i); }
+        catch (RuntimeException e) {
+            hideCover();
+            takeInstalling(a);
+            Toast.makeText(a, "No se pudo abrir el instalador de Android", Toast.LENGTH_LONG).show();
+        }
     }
 
-    /** Al volver de habilitar el permiso se sigue con la instalacion. */
+    /** Cartel a pantalla completa: tapa el inicio mientras Android prepara la instalacion. Atras lo cierra, para no dejar la caja trabada. */
+    private static void showCover(Launcher a) {
+        hideCover();
+        float d = a.getResources().getDisplayMetrics().density;
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackgroundColor(0xFF0B0D12);
+        box.addView(new ProgressBar(a));
+        box.addView(line(a, "Actualizando el launcher", 28, Color.WHITE, (int) (24 * d)));
+        box.addView(line(a, "Confirmá en la pantalla de Android y esperá unos segundos. No apagues el equipo.", 16, 0xFFB8BECC, (int) (10 * d)));
+        cover = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        cover.setContentView(box);
+        cover.show();
+    }
+
+    private static TextView line(Context c, String text, int sp, int color, int top) {
+        TextView t = new TextView(c);
+        t.setText(text);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, top, 0, 0);
+        return t;
+    }
+
+    private static void hideCover() {
+        handedOff = false;
+        if (cover == null) return;
+        try { cover.dismiss(); } catch (RuntimeException ignored) { }
+        cover = null;
+    }
+
+    // Marcas con hora en las preferencias: Android cierra el launcher al cambiar el permiso y al reemplazarlo, una variable se perderia.
+    // commit(): apply() puede no llegar a escribirse antes de ese cierre.
+    private static void mark(Context c, String key) { prefs(c).edit().putLong(key, System.currentTimeMillis()).commit(); }
+
+    private static boolean take(Context c, String key) {
+        long t = prefs(c).getLong(key, 0), ago = System.currentTimeMillis() - t;
+        if (t == 0) return false;
+        prefs(c).edit().remove(key).commit();
+        return ago >= 0 && ago < PENDING_MS;
+    }
+
+    /** true si la actualizacion que acaba de terminar la pidio la persona desde el launcher. */
+    static boolean takeInstalling(Context c) { return take(c, "update_installing"); }
+
+    static void onPause() { if (cover != null) handedOff = true; }
+
+    static void onDestroy() { hideCover(); }
+
+    /** De vuelta en el launcher: se saca el cartel (se cancelo la instalacion) o se sigue, si venia de habilitar el permiso. */
     static void onResume(Launcher a) {
-        if (!pendingInstall) return;
-        pendingInstall = false;
-        if (apk(a).isFile() && a.getPackageManager().canRequestPackageInstalls()) install(a);
-    }
-
-    private static void commit(Context c) throws IOException {
-        PackageInstaller pi = c.getPackageManager().getPackageInstaller();
-        for (PackageInstaller.SessionInfo s : pi.getMySessions()) {   // intentos anteriores sin terminar
-            try { pi.abandonSession(s.getSessionId()); } catch (RuntimeException ignored) { }
-        }
-        PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        p.setAppPackageName(c.getPackageName());
-        int id = pi.createSession(p);
-        try (PackageInstaller.Session s = pi.openSession(id)) {
-            File f = apk(c);
-            try (InputStream in = new FileInputStream(f); OutputStream out = s.openWrite("base.apk", 0, f.length())) {
-                pipe(in, out);
-                s.fsync(out);
-            }
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-            s.commit(PendingIntent.getBroadcast(c, id, new Intent(c, InstallReceiver.class), flags).getIntentSender());
-        }
+        if (handedOff) { hideCover(); takeInstalling(a); }
+        if (!take(a, "update_pending")) return;
+        if (Build.VERSION.SDK_INT >= 26 && apk(a).isFile() && a.getPackageManager().canRequestPackageInstalls()) install(a);
     }
 }

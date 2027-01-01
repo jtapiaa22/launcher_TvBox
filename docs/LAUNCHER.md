@@ -45,7 +45,12 @@ en su lugar).
   `JGX-Launcher-moderno.apk` (SDK 28+) o `JGX-Launcher-clasico.apk`. Las novedades salen de `docs/novedades/vX.Y.Z.md` en `main`.
 - Busca sola como máximo cada 12 horas, con el launcher al frente; sin red reintenta cada 10 minutos. Si encuentra algo no interrumpe: aparece
   el botón de la flecha en la barra de arriba. Solo se baja e instala si la persona lo pide.
-- Instala con `PackageInstaller`; Android pide confirmación, y la primera vez el permiso para instalar apps desconocidas (en Android 7, "Orígenes
+- Instala con la pantalla de Android (`ACTION_VIEW` con el APK que presta `ApkProvider`), que muestra "Instalando…". Es otro proceso: Android
+  cierra el launcher mientras lo reemplaza, y un cartel propio desaparecería ahí, dejando a la vista la app de atrás. El cartel
+  "Actualizando el launcher" solo cubre el inicio hasta que aparece esa pantalla.
+- Al terminar, `UpdatedReceiver` trae el launcher al frente (solo si la actualización se pidió desde el launcher, no por ADB).
+- Al dar el permiso, Android también cierra el launcher: lo pendiente se anota en las preferencias y se retoma al volver.
+- Android pide confirmación, y la primera vez el permiso para instalar apps desconocidas (en Android 7, "Orígenes
   desconocidos" es general). Con otra firma, Android lo rechaza.
 - Es lo único que usa internet.
 
