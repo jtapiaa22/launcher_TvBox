@@ -1,0 +1,9 @@
+build/
+build-moderno/
+*.apk
+
+# Firma: nunca se sube (guardar copia aparte)
+*.jks
+*.keystore
+keystore.properties
+*.lineage
