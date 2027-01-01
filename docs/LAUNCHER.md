@@ -72,6 +72,17 @@ el cartel *"Esta app se compiló para una versión anterior de Android"* (visto 
 `ro.build.version.sdk` de la caja y elige sola (SDK 28 o más = moderna); se fuerza con `-Clasico` o `-Moderno`. Las dos se firman con la
 misma clave y el mismo paquete, así que una reemplaza a la otra con `install -r`.
 
+## Usar como principal (`HomeRole`, `HomeService`)
+De lo más liviano a lo más pesado; lo mejor sigue siendo desactivar el launcher original por ADB (`install.ps1 <ip> -LauncherOriginal <paquete>`).
+1. Si ya es el principal, lo dice y no hace nada.
+2. Diálogo de Android: pedido de rol `HOME` (Android 10+) o `HOME_SETTINGS`. Las pantallas `*Stub*` se descartan: muchas TV las declaran vacías.
+3. **Servicio de accesibilidad**, apagado hasta que la persona lo active. Toma la tecla Inicio y, si igual aparece otro launcher, trae el nuestro.
+   Mantiene el proceso en memoria. Si el launcher pasa a ser el principal, deja de filtrar teclas y de recibir eventos.
+   - Compara la **clase** de la pantalla, no el paquete: los Ajustes traen `FallbackHome` y por paquete no se podría entrar a Ajustes.
+   - Si el otro launcher insiste (más de 6 veces en 10 s), se queda quieto 30 s.
+   - Por ADB, sin borrar los servicios que ya estén: leer `settings get secure enabled_accessibility_services` y agregar
+     `:com.jgx.launcher/com.jgx.launcher.HomeService` al valor con `settings put`; después `settings put secure accessibility_enabled 1`.
+
 **Projectivy y otros launchers con accesibilidad** se quedan con el botón Home aunque el nuestro sea el Home preferido: hay que sacar
 su servicio de `settings get secure enabled_accessibility_services` (dejando los demás, por ejemplo Button Mapper). Probado en el Onn:
 tras eso y un reinicio arrancó directo en el nuestro, sin cartel.

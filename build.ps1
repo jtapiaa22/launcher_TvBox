@@ -6,8 +6,8 @@ param([switch]$Moderno)
 $ErrorActionPreference = "Continue"  # las herramientas escriben avisos por stderr; los codigos de salida se revisan abajo
 $root = $PSScriptRoot
 # Version del launcher (se ve en Personalizar launcher y con install.ps1 -SoloDetectar). Subir los DOS en cada version (ver docs\DESARROLLO.md).
-$versionCode = 5
-$versionName = "1.1.3"
+$versionCode = 6
+$versionName = "1.2.0"
 $manifest = if ($Moderno) { "$root\AndroidManifest-moderno.xml" } else { "$root\AndroidManifest.xml" }
 $target = if ($Moderno) { 34 } else { 25 }
 
@@ -47,7 +47,10 @@ $out = if ($Moderno) { "$root\build-moderno" } else { "$root\build" }
 Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory "$out\classes" | Out-Null
 
-& "$bt\aapt2.exe" link --manifest $manifest -I $jar --min-sdk-version 25 --target-sdk-version $target --version-code $versionCode --version-name $versionName -o "$out\base.apk"
+# unico recurso: la ficha del servicio de accesibilidad (res\), que Android exige en XML
+& "$bt\aapt2.exe" compile --dir "$root\res" -o "$out\res.zip"
+if ($LASTEXITCODE) { throw "aapt2 compile failed" }
+& "$bt\aapt2.exe" link "$out\res.zip" --manifest $manifest -I $jar --min-sdk-version 25 --target-sdk-version $target --version-code $versionCode --version-name $versionName -o "$out\base.apk"
 if ($LASTEXITCODE) { throw "aapt2 failed" }
 & "$jdk\javac.exe" --release 8 -encoding UTF-8 -Xlint:-options -cp $jar -d "$out\classes" (Get-ChildItem "$root\src" -Recurse -Filter *.java).FullName
 if ($LASTEXITCODE) { throw "javac failed" }

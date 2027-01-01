@@ -521,6 +521,12 @@ public class Launcher extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == HomeRole.REQUEST) HomeRole.onResult(this);
+    }
+
+    @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
@@ -528,6 +534,7 @@ public class Launcher extends Activity {
         if (act != null) {
             i.removeExtra("panel_action");
             if (act.equals("update")) Updater.open(this);
+            else if (act.equals("home")) HomeRole.open(this);
             else if (act.equals("hidden")) showHiddenApps();
             else if (act.equals("export")) exportSettings();
             else if (act.equals("import")) importSettings();

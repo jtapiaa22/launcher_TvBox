@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_service">JGX Launcher: botón Inicio</string>
+    <string name="home_service_desc">Hace que el botón Inicio abra JGX Launcher aunque el equipo tenga otro launcher. Solo mira el botón Inicio y cuándo aparece el otro launcher: no lee lo que hay en pantalla. Mantiene el launcher en memoria; activalo solo si hace falta.</string>
+</resources>

@@ -1,11 +1,13 @@
 # Desarrollo
 
-Java puro: sin Gradle, sin AndroidX y sin recursos XML. El detalle de cómo funciona cada parte está en [LAUNCHER.md](LAUNCHER.md).
+Java puro: sin Gradle y sin AndroidX. El único recurso XML es la ficha del servicio de accesibilidad (`res/`), que Android exige así. El detalle de cómo funciona cada parte está en [LAUNCHER.md](LAUNCHER.md).
 
 | Archivo | Qué hace |
 |---|---|
 | `Launcher` | Pantalla de inicio, dock, menús, fondos, importar y exportar ajustes. |
 | `SettingsPanel` | Panel lateral "Personalizar launcher". |
+| `HomeRole` | "Usar como principal": diálogo de Android o, si no alcanza, el servicio de accesibilidad. |
+| `HomeService` | Servicio de accesibilidad opcional para el botón Inicio. |
 | `Updater` | Busca la última Release de este repo, la baja y la instala. |
 | `ApkProvider` | Le presta el APK bajado a la pantalla de instalación de Android. |
 | `UpdatedReceiver` | Vuelve al launcher cuando termina la actualización. |

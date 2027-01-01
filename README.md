@@ -20,8 +20,9 @@ Pantalla de inicio para TV Box y Android TV, estilo Apple TV: liviana (unos 60 K
 ## Instalar
 
 1. Bajá el APK que corresponde a tu Android y abrilo. Si Android lo pide, permití instalar apps desconocidas.
-2. Apretá **Inicio** en el control y elegí **JGX Launcher** como predeterminado. Algunas cajas no muestran esa opción y hay que
-   hacerlo por ADB: ver [la guía de desarrollo](docs/DESARROLLO.md#instalar-por-adb).
+2. Abrilo y entrá a *Personalizar launcher > Usar como principal* (mantener OK sobre el engranaje). Si Android no deja elegirlo, ahí mismo
+   ofrece un servicio de accesibilidad opcional para el botón **Inicio**. Con ADB conviene desactivar el launcher original, que gasta menos
+   memoria: ver [la guía de desarrollo](docs/DESARROLLO.md#instalar-por-adb).
 
 ## Actualizar
 
