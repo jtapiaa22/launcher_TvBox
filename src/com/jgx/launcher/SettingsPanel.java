@@ -118,8 +118,7 @@ public class SettingsPanel extends Activity {
         r.add(background());
         r.add(choice("Oscurecer fondo", "bg_dim", Launcher.BG_DIM_NAMES, 2));
         if (!prefs.getStringSet("hidden", new HashSet<String>()).isEmpty()) r.add(action("Apps ocultas…", "hidden"));
-        String nueva = Updater.available(this);
-        r.add(action(nueva == null ? "Buscar actualizaciones" : "Actualizar a la " + nueva, "update"));
+        r.add(action("Buscar actualizaciones", "update"));
         r.add(action("Exportar ajustes", "export"));
         r.add(action("Importar ajustes", "import"));
         return r;

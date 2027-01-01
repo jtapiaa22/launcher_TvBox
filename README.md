@@ -15,7 +15,7 @@ Pantalla de inicio para TV Box y Android TV, estilo Apple TV: liviana (unos 60 K
 - Temas, tamaño de tarjetas, reloj y fondos propios (imágenes o videos).
 - Reloj, estado de la red y memoria libre a la vista.
 - Se oscurece si nadie lo usa por 3 minutos.
-- **Se actualiza desde la caja.**
+- **Se actualiza desde la caja**, solo cuando lo pedís: no busca nada en segundo plano.
 
 ## Instalar
 
@@ -25,8 +25,7 @@ Pantalla de inicio para TV Box y Android TV, estilo Apple TV: liviana (unos 60 K
 
 ## Actualizar
 
-Cuando hay una versión nueva aparece un botón con una flecha arriba a la derecha. También está en *Personalizar launcher > Buscar
-actualizaciones*. La primera vez, Android pide habilitar a JGX Launcher para instalar apps. Los ajustes se conservan.
+Entrá a *Personalizar launcher > Buscar actualizaciones*. La primera vez, Android pide habilitar a JGX Launcher para instalar apps. Los ajustes se conservan.
 
 ## Uso
 

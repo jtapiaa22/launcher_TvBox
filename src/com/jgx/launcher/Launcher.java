@@ -197,7 +197,7 @@ public class Launcher extends Activity {
     }
 
     /** Con otra app al frente (o moviendo una tarjeta) no se rearma nada: se hace al volver (o al confirmar). */
-    void refreshWhenVisible() {
+    private void refreshWhenVisible() {
         if (!active || movingPkg != null) pendingRefresh = true;
         else refresh();
     }
@@ -781,7 +781,7 @@ public class Launcher extends Activity {
 
     /** Iconos de las pastillas, dibujados por codigo (sin recursos): wifi, cable de red, engranaje, chip de RAM. */
     private static final class PillIcon extends Drawable {
-        static final int WIFI = 0, ETH = 1, GEAR = 2, CHIP = 3, INPUT = 4, UPDATE = 5;
+        static final int WIFI = 0, ETH = 1, GEAR = 2, CHIP = 3, INPUT = 4;
         private final int kind;
         private final int size;
         private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -838,11 +838,6 @@ public class Launcher extends Activity {
                 g.setFillType(android.graphics.Path.FillType.EVEN_ODD);
                 p.setStyle(android.graphics.Paint.Style.FILL);
                 c.drawPath(g, p);
-            } else if (kind == UPDATE) { // flecha hacia abajo sobre una bandeja
-                c.drawLine(s * 0.5f, s * 0.14f, s * 0.5f, s * 0.62f, p);
-                c.drawLine(s * 0.3f, s * 0.44f, s * 0.5f, s * 0.62f, p);
-                c.drawLine(s * 0.7f, s * 0.44f, s * 0.5f, s * 0.62f, p);
-                c.drawLine(s * 0.2f, s * 0.84f, s * 0.8f, s * 0.84f, p);
             } else if (kind == INPUT) { // pantalla abierta a la izquierda con una flecha que entra (el icono clasico de "Entradas")
                 android.graphics.Path frame = new android.graphics.Path();
                 frame.moveTo(s * 0.38f, s * 0.2f);
@@ -1414,21 +1409,6 @@ public class Launcher extends Activity {
         if (inputsPillView != null) inputsPillView.setNextFocusDownId(dockCells.isEmpty() ? View.NO_ID : dockCells.get(0).getId());
         wifiPill.setNextFocusDownId(dockCells.isEmpty() ? View.NO_ID : dockCells.get(0).getId());
         settingsPill.setNextFocusDownId(dockCells.isEmpty() ? View.NO_ID : dockCells.get(Math.min(dockCells.size() - 1, 3)).getId());
-        if (Updater.available(this) != null) { // hay una version nueva del launcher: boton a la izquierda de la barra
-            TextView upd = pill("");
-            upd.setCompoundDrawables(pillIcon(PillIcon.UPDATE), null, null, null);
-            iconOnly(upd, true);
-            upd.setContentDescription("Actualizar launcher");
-            upd.setId(View.generateViewId());
-            upd.setNextFocusLeftId(upd.getId());
-            upd.setNextFocusUpId(upd.getId());
-            upd.setNextFocusDownId(dockCells.isEmpty() ? View.NO_ID : dockCells.get(0).getId());
-            upd.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { Updater.open(Launcher.this); }
-            });
-            pills.getChildAt(0).setNextFocusLeftId(upd.getId());
-            pills.addView(upd, 0, gp);
-        }
 
         setContentView(root);
         final boolean coldStart = !introPlayed;   // primera pantalla de este proceso: recien encendida la caja o launcher reiniciado
@@ -1788,7 +1768,6 @@ public class Launcher extends Activity {
         @Override public void run() {
             updateStats();
             updateWifi();
-            Updater.autoCheck(Launcher.this);
             // el launcher arranca antes de que la caja sincronice la hora: sin esto el saludo quedaba en "Buenas noches"
             if (greetView != null) greetView.setText(greeting());
             // lo mismo con el tema automatico (refresh() vuelve a programar este contador)

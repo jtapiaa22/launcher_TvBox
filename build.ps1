@@ -6,8 +6,8 @@ param([switch]$Moderno)
 $ErrorActionPreference = "Continue"  # las herramientas escriben avisos por stderr; los codigos de salida se revisan abajo
 $root = $PSScriptRoot
 # Version del launcher (se ve en Personalizar launcher y con install.ps1 -SoloDetectar). Subir los DOS en cada version (ver docs\DESARROLLO.md).
-$versionCode = 4
-$versionName = "1.1.2"
+$versionCode = 5
+$versionName = "1.1.3"
 $manifest = if ($Moderno) { "$root\AndroidManifest-moderno.xml" } else { "$root\AndroidManifest.xml" }
 $target = if ($Moderno) { 34 } else { 25 }
 

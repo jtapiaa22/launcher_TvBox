@@ -43,8 +43,8 @@ en su lugar).
 ## Actualización desde la caja (`Updater.java`)
 - Mira a qué tag redirige `github.com/…/releases/latest` (sin la API, que limita las consultas por IP), compara con la versión instalada y baja
   `JGX-Launcher-moderno.apk` (SDK 28+) o `JGX-Launcher-clasico.apk`. Las novedades salen de `docs/novedades/vX.Y.Z.md` en `main`.
-- Busca sola como máximo cada 12 horas, con el launcher al frente; sin red reintenta cada 10 minutos. Si encuentra algo no interrumpe: aparece
-  el botón de la flecha en la barra de arriba. Solo se baja e instala si la persona lo pide.
+- **Solo a pedido**, con *Personalizar launcher > Buscar actualizaciones*. No agregar búsquedas automáticas: el launcher es para cajas con poca
+  memoria y no tiene que trabajar en segundo plano.
 - Instala con la pantalla de Android (`ACTION_VIEW` con el APK que presta `ApkProvider`), que muestra "Instalando…". Es otro proceso: Android
   cierra el launcher mientras lo reemplaza, y un cartel propio desaparecería ahí, dejando a la vista la app de atrás. El cartel
   "Actualizando el launcher" solo cubre el inicio hasta que aparece esa pantalla.

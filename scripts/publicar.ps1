@@ -98,4 +98,4 @@ foreach ($n in $apks.Keys) {
 $pub = Invoke-RestMethod -Method Patch -Headers $headers -ContentType 'application/json' -Body '{"draft":false,"make_latest":"true"}' `
     "https://api.github.com/repos/$Repo/releases/$($rel.id)"
 Write-Host "Publicada: $($pub.html_url)" -ForegroundColor Green
-Write-Host 'Los launchers instalados la van a ofrecer solos en hasta 12 horas, o al tocar "Buscar actualizaciones".'
+Write-Host 'En cada caja: Personalizar launcher > Buscar actualizaciones (GitHub puede tardar un par de minutos en mostrarla).'

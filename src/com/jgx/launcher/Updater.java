@@ -9,7 +9,6 @@ import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
-import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.LinearLayout;
@@ -29,6 +28,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
+ * Solo cuando la persona toca "Buscar actualizaciones": nada corre en segundo plano, para no cargar las cajas viejas.
  * Actualiza el launcher desde las Releases de GitHub (mismo esquema que Descargol): mira a que tag redirige /releases/latest
  * (sin la API, que limita las consultas por IP), compara con la version instalada, baja el APK de la variante de este Android y se lo
  * pasa a la pantalla de instalacion de Android, que pide confirmacion y solo acepta un APK firmado con la misma clave.
@@ -37,11 +37,8 @@ import java.util.regex.Pattern;
  */
 final class Updater {
     private static final String REPO = "jtapiaa22/launcher_TvBox";
-    private static final long CHECK_EVERY_MS = 12L * 60 * 60 * 1000;
-    private static final long RETRY_MS = 10L * 60 * 1000;   // sin red (o recien prendida la caja): cada cuanto se reintenta
     private static final Pattern TAG = Pattern.compile("/releases/tag/[vV]?([0-9]+(?:\\.[0-9]+)*)$");
 
-    private static long lastTry = -RETRY_MS;
     private static final long PENDING_MS = 10L * 60 * 1000;
     private static Dialog cover;   // "Actualizando el launcher", detras de la pantalla de instalacion de Android
     private static boolean handedOff;   // el cartel ya cedio la pantalla al instalador: si volvemos, se cancelo o fallo
@@ -73,12 +70,6 @@ final class Updater {
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("launcher", Context.MODE_PRIVATE); }
 
-    /** La version nueva ya encontrada, o null si no hay (o ya se instalo). */
-    static String available(Context c) {
-        String v = prefs(c).getString("update_version", "0");
-        return compare(v, current(c)) > 0 ? v : null;
-    }
-
     // ---- red (siempre fuera del hilo principal)
 
     private static HttpURLConnection connect(String url) throws IOException {
@@ -89,8 +80,8 @@ final class Updater {
         return c;
     }
 
-    /** Version de la ultima release; "0" si el repo todavia no tiene ninguna. La deja anotada en las preferencias. */
-    private static String latest(Context ctx) throws IOException {
+    /** Version de la ultima release; "0" si el repo todavia no tiene ninguna. */
+    private static String latest() throws IOException {
         HttpURLConnection c = connect("https://github.com/" + REPO + "/releases/latest");
         String version;
         try {
@@ -104,7 +95,6 @@ final class Updater {
             else if (loc.endsWith("/releases")) version = "0";
             else throw new IOException("respuesta inesperada");
         } finally { c.disconnect(); }
-        prefs(ctx).edit().putLong("update_checked", System.currentTimeMillis()).putString("update_version", version).apply();
         return version;
     }
 
@@ -142,22 +132,6 @@ final class Updater {
         if (pi == null || !c.getPackageName().equals(pi.packageName)) throw new IOException("el archivo no es el launcher");
     }
 
-    // ---- busqueda sola: como maximo cada 12 horas; si hay version nueva aparece el boton en la barra de arriba
-
-    static void autoCheck(final Launcher a) {
-        long now = System.currentTimeMillis(), last = prefs(a).getLong("update_checked", 0);
-        if (now >= last && now - last < CHECK_EVERY_MS) return;   // now < last: la caja arranco con la hora atrasada
-        if (SystemClock.elapsedRealtime() - lastTry < RETRY_MS) return;
-        lastTry = SystemClock.elapsedRealtime();
-        final String before = available(a);
-        final Context ctx = a.getApplicationContext();
-        new Thread(() -> {
-            try { latest(ctx); } catch (Exception e) { return; }
-            String v = available(ctx);
-            if (v != null && !v.equals(before)) a.runOnUiThread(a::refreshWhenVisible);
-        }).start();
-    }
-
     // ---- a pedido: buscar, mostrar novedades, bajar e instalar
 
     private static boolean gone(Launcher a) { return a.isFinishing() || a.isDestroyed(); }
@@ -171,7 +145,7 @@ final class Updater {
         new Thread(() -> {
             String found = null, notes = "", error = null;
             try {
-                found = latest(a.getApplicationContext());
+                found = latest();
                 if (compare(found, current(a)) > 0) notes = notes(found);
             } catch (Exception e) { error = "No se pudo buscar. Revisá la conexión y que la fecha y la hora estén bien."; }
             final String v = found, n = notes, err = error;
