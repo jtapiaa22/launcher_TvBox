@@ -1447,7 +1447,8 @@ public class Launcher extends Activity {
         }
         final View first = start;
         if (first != null) content.post(new Runnable() {
-            @Override public void run() { first.requestFocus(); }
+            // si la pantalla se rearmo otra vez antes de llegar aca, este icono ya no esta: pedirle el foco cerraba el launcher
+            @Override public void run() { if (first.isAttachedToWindow()) first.requestFocus(); }
         });
     }
 
